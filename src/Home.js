@@ -8,7 +8,7 @@ import {
   FormLabel,
   Table,
 } from "react-bootstrap";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import FormCheckInput from "react-bootstrap/esm/FormCheckInput";
 
 export default function Home() {
@@ -17,6 +17,7 @@ export default function Home() {
   const [workons, setWorkons] = useState([]);
   const [projects, setProjects] = useState([]);
   const [checkbox, setCheckbox] = useState([]);
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const getData = async () => {
@@ -38,12 +39,18 @@ export default function Home() {
     setProjects(dataPrj.data);
   };
 
+  const handleDelete = async (id) => {
+    window.confirm("Are you sure you want to delete this employee?");
+    await api.delete(`/employees/${id}`);
+    getData();
+  };
+
   const handleCheckbox = (id) => {
     const check = checkbox.includes(id);
     if (!check) {
       setCheckbox((p) => [...p, id]);
     } else {
-      setCheckbox((p) => p.filter(p !== id));
+      setCheckbox((p) => p.filter((a) => a !== id));
     }
   };
   const filtered = () => {
@@ -89,7 +96,10 @@ export default function Home() {
             <div className="d-flex gap-3">
               <FormCheck
                 value={d.id}
-                onChange={(e) => handleCheckbox(e.target.value)}
+                onChange={(e) => {
+                  handleCheckbox(e.target.value);
+                  setSearchParams({ dep: [...checkbox, e.target.value] });
+                }}
               />
               <FormLabel>{d.depName}</FormLabel>
             </div>
@@ -99,7 +109,10 @@ export default function Home() {
           <h1>Employee Directory</h1>
           <FormControl
             placeholder="Search by Employee Name (e.g 'An', 'Tran')..."
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setSearchParams({ search: e.target.value });
+            }}
           />
           <Table>
             <thead>
@@ -123,11 +136,25 @@ export default function Home() {
                     {depart.find((d) => parseInt(d.id) === e.depId)?.depName}
                   </td>
                   <td>{e.dependents.length}</td>
-                  <td>{workons.filter((w) => parseInt(w.empId) === e.id)}</td>
                   <td>
-                    <Button>Detail</Button>
+                    {workons
+                      .filter((w) => parseInt(w.empId) === e.id)
+                      .map((w) => (
+                        <div>
+                          {
+                            projects.find((p) => parseInt(p.id) === w.pro.id)
+                              ?.proName
+                          }{" "}
+                          ({w.workHours} hours)
+                        </div>
+                      ))}
+                  </td>
+                  <td>
+                    <Button onClick={() => navigate(`/detail/${e.id}`)}>
+                      Detail
+                    </Button>
                     <Button>Edit</Button>
-                    <Button>Delete</Button>
+                    <Button onClick={() => handleDelete(e.id)}>Delete</Button>
                   </td>
                 </tr>
               ))}
